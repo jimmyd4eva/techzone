@@ -1392,6 +1392,17 @@ body.no-scroll {
   min-width: 0;
 }
 
+.tv-media__wide {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 100%;
+  max-width: 460px;
+}
+
+.poster--flyer .poster__frame {
+  aspect-ratio: 1080 / 1442;
+}
+
 .poster {
   justify-self: center;
   width: 100%;
