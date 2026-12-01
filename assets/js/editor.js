@@ -1975,13 +1975,22 @@
   }
 
   function keepPass() {
-    if (!pendingPass) return;
-    try {
-      localStorage.setItem(PASS_KEY, pendingPass);
-    } catch (err) {
-      /* storage unavailable */
-    }
+    if (!pendingPass) return true;
+    var pass = pendingPass;
     pendingPass = "";
+    try {
+      localStorage.setItem(PASS_KEY, pass);
+      return true;
+    } catch (err) {
+      /* storage full or blocked — drop the rebuildable photo-path cache and retry */
+    }
+    try {
+      localStorage.removeItem(IMAGE_CACHE_KEY);
+      localStorage.setItem(PASS_KEY, pass);
+      return true;
+    } catch (err) {
+      return false;
+    }
   }
 
   function forgetPass() {
@@ -2192,7 +2201,6 @@
         publishedProducts = normalizeProducts(
           json.edits && json.edits.products
         );
-        keepPass();
         writeImageCache(published.images);
         if (!skippedPhotos) {
           clearLocalEdits();
@@ -2200,15 +2208,30 @@
           renderProducts();
         }
         setPublishBusy(false);
+        var remembered = keepPass();
+        if (remembered) {
+          try {
+            remembered = !!localStorage.getItem(PASS_KEY);
+          } catch (err) {
+            remembered = false;
+          }
+        }
+        var passNote = remembered
+          ? " Passphrase remembered on this browser."
+          : " This browser blocked saving the passphrase, so it will ask again next time — check private mode or clear-site-data settings.";
         if (skippedPhotos) {
           setStatus(
             "Published, but " +
               skippedPhotos +
-              " photo could not be included. Save that photo as a JPG or PNG, replace it again, and publish.",
+              " photo could not be included. Save that photo as a JPG or PNG, replace it again, and publish." +
+              passNote,
             "error"
           );
         } else {
-          setStatus("Published — open the site on your phone to check.", "ok");
+          setStatus(
+            "Published — open the site on your phone to check." + passNote,
+            remembered ? "ok" : "error"
+          );
         }
       })
       .catch(function (err) {
@@ -2251,6 +2274,7 @@
         publishedProducts = [];
         writeImageCache(null);
         clearLocalEdits();
+        keepPass();
         location.reload();
       })
       .catch(function (err) {
