@@ -1201,6 +1201,11 @@
     list.slice(0, MAX_PRODUCTS).forEach(function (item) {
       if (!isObject(item)) return;
       var id = typeof item.id === "string" ? item.id.toLowerCase() : "";
+      var legacy = /^p-card(\d+)$/.exec(id);
+      if (legacy) {
+        var legacyPid = LEGACY_CARD_PIDS[Number(legacy[1])];
+        id = legacyPid ? "p-" + legacyPid : newProductId();
+      }
       if (!/^p-[a-z0-9]{4,24}$/.test(id) || seen[id]) return;
       var name = String(item.name || "").replace(/\s+/g, " ").trim().slice(0, 80);
       if (!name) return;
@@ -1376,6 +1381,30 @@
     return cards;
   }
 
+  // Adoptions made before stable data-pid keys existed; any other p-cardN id
+  // comes from a stale draft and must never hide a static card.
+  var LEGACY_CARD_PIDS = {
+    0: "vector14",
+    7: "pulse6max",
+    8: "halohybrid",
+    10: "apexoled",
+    11: "cell05",
+    12: "goldcubanchain",
+    13: "noiroud"
+  };
+
+  function sourceForProduct(product, statics) {
+    var legacy = /^p-card(\d+)$/.exec(product.id);
+    var pid = legacy
+      ? LEGACY_CARD_PIDS[Number(legacy[1])] || ""
+      : product.id.slice(2);
+    if (!pid) return null;
+    for (var i = 0; i < statics.length; i++) {
+      if (statics[i].getAttribute("data-pid") === pid) return statics[i];
+    }
+    return null;
+  }
+
   function renderProducts() {
     if (!onShopPage()) return;
     var grid = document.querySelector(".product-grid--shop");
@@ -1390,8 +1419,7 @@
     }
     addedProducts.forEach(function (product) {
       var card = buildProductCard(product);
-      var match = /^p-card(\d+)$/.exec(product.id);
-      var source = match ? statics[Number(match[1])] : null;
+      var source = sourceForProduct(product, statics);
       if (source) {
         source.classList.add("is-managed-source");
         source.parentNode.insertBefore(card, source.nextSibling);
@@ -1644,7 +1672,7 @@
     var removeBtn = productDialog.querySelector('[data-tzprod="remove"]');
     removeBtn.hidden = !product;
     removeBtn.textContent =
-      product && /^p-card\d+$/.test(product.id)
+      product && sourceForProduct(product, staticShopCards())
         ? "Restore original card"
         : "Remove product";
     setProductStatus("");
@@ -1698,10 +1726,14 @@
     }
 
     var wasEditing = !!productEditId;
+    var adoptCard =
+      !wasEditing && productCardIndex !== null
+        ? staticShopCards()[productCardIndex]
+        : null;
     var id = wasEditing
       ? productEditId
-      : productCardIndex !== null
-        ? "p-card" + productCardIndex
+      : adoptCard && adoptCard.getAttribute("data-pid")
+        ? "p-" + adoptCard.getAttribute("data-pid")
         : newProductId();
     var wasAdopting = !wasEditing && productCardIndex !== null;
     if (!wasEditing && !findAddedProduct(id) && addedProducts.length >= MAX_PRODUCTS) {
@@ -1754,7 +1786,7 @@
   function removeProduct() {
     var product = findAddedProduct(productEditId);
     if (!product) return;
-    var isOriginal = /^p-card\d+$/.test(product.id);
+    var isOriginal = !!sourceForProduct(product, staticShopCards());
     if (
       !window.confirm(
         isOriginal
