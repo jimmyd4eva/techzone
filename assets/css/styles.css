@@ -993,6 +993,13 @@ body.no-scroll {
   border-radius: var(--radius);
 }
 
+/* Shop thumbnails fixed at 2in x 2in (192px); video ad cards keep their own layout */
+.product-grid--shop .product-card__media:not(.product-card__media--video) {
+  width: min(2in, 100%);
+  margin-inline: auto;
+  padding: 0;
+}
+
 .product-card:hover .product-card__media img {
   transform: scale(1.045);
 }
