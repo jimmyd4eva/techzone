@@ -929,6 +929,11 @@ body.no-scroll {
   transition: transform 0.9s var(--ease), opacity 0.4s var(--ease);
 }
 
+.product-card__media img.product-card__img--contain,
+.pdetail__media img.product-card__img--contain {
+  object-fit: contain;
+}
+
 .product-card__media--placeholder {
   display: flex;
   align-items: center;
