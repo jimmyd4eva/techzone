@@ -470,6 +470,9 @@
       var big = document.createElement("img");
       big.src = img.getAttribute("src");
       big.alt = img.getAttribute("alt") || detailName.textContent;
+      if (img.classList.contains("product-card__img--contain")) {
+        big.classList.add("product-card__img--contain");
+      }
       detailMedia.appendChild(big);
     } else if (videos.length) {
       for (var v = 0; v < videos.length; v++) {
